@@ -1,5 +1,7 @@
 # 构建与测试记录
 
+2026-11-30 新版双端联调见[阶段二十四](https://github.com/xingxing7290/kdeconnect-kde/blob/master/docs/control-panel/MILESTONE-24-CURRENT-E2E.zh-CN.md)：使用同一 Debug APK，在 Android 34 只读模拟器与当前 Windows 构建间完成生产 TLS 配对、18 槽位和图标同步、上下切页、触摸执行、离线拦截、原配对重连；电脑状态表盘收到桌面实际采样，首次触摸只唤醒。测试经由 ADB 定向链路，没有验证普通 Wi-Fi 发现、实体设备或全部产品功能。APK 未变更，未重复计算此前 367 项单元测试，也未更新公开包。
+
 2026-11-30：本机从个人 fork 快进至 `623125dce` 后，修复智能家居时钟的 Compose 编译错误、电脑状态表盘失效容量字段和网络速率小数；智能家居新鲜度用例按 45 秒边界修正。修复前全量 366 项、3 项失败；修复后 `testDebugUnitTest` 为 54 套件、367 项、0 失败/错误/跳过。`assembleDebug` 成功；最终 APK SHA-256 为 `E822BA5741DA8F04D1529BD47277D8A5B30CF873B41DDC262072CC76A738CBD1`。只读 Android 34 模拟器已核对机内 APK 散列、冷启动和设备列表；未配对、未操作实体手机。原始结果在本机 `E:/KDEConnectTestData/continuation-20261130`。
 
 同日 `lintDebug --offline` 生成最新报告：538 Error、20 Fatal、211 Warning、1 Hint；错误级包括 535 MissingTranslation、20 ExtraTranslation、2 ThreadConstraint（原命令列表及插件设置）、1 MissingLeanbackLauncher。在线尝试等待 Maven 版本查询后转为离线；报告未被屏蔽或篡改。没有改动其他插件或全局翻译，不能视为 Lint 通过或完整双端验收。现有 alpha.5 公开 APK 未更新。

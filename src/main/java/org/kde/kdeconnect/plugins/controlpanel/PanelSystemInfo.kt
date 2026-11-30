@@ -54,17 +54,20 @@ data class PanelSystemInfo(
         private fun percent(value: Double?): String =
             if (value == null) "--" else "${Math.round(value * 10) / 10.0}%"
 
-        fun formatBytes(value: Long?): String {
+        fun formatBytes(value: Long?): String = formatByteAmount(value, false)
+
+        private fun formatByteAmount(value: Long?, retainFraction: Boolean): String {
             if (value == null || value < 0) return "--"
             val units = arrayOf("B", "KB", "MB", "GB", "TB")
             var amount = value.toDouble()
             var index = 0
             while (amount >= 1024 && index < units.size - 1) { amount /= 1024; index++ }
-            val formatted = if (amount >= 10) Math.round(amount).toString() else "${Math.round(amount * 10) / 10.0}"
+            val formatted = if (!retainFraction && amount >= 10) Math.round(amount).toString() else "${Math.round(amount * 10) / 10.0}"
             return "$formatted ${units[index]}"
         }
 
-        fun formatRate(value: Long?): String = if (value == null) "--" else "${formatBytes(value)}/s"
+        fun formatRate(value: Long?): String =
+            if (value == null || value < 0) "--" else "${formatByteAmount(value, true)}/s"
 
         fun formatUptime(seconds: Long?): String {
             if (seconds == null || seconds < 0) return "--"
@@ -100,15 +103,15 @@ data class PanelSystemInfo(
             val cpu = body["cpu"] as? JsonObject
             val cpuUsage = cpu?.let { bounded(it, "usage", 0.0, 100.0) }
 
-            val memory = body["memory"] as? JsonObject
-            val memoryUsage = memory?.let { bounded(it, "usage", 0.0, 100.0) }
-            val memoryUsed = memory?.let { bytes(it, "usedBytes") }
-            val memoryTotal = memory?.let { bytes(it, "totalBytes") }
-
-            val disk = body["disk"] as? JsonObject
-            val diskUsage = disk?.let { bounded(it, "usage", 0.0, 100.0) }
-            val diskUsed = disk?.let { bytes(it, "usedBytes") }
-            val diskTotal = disk?.let { bytes(it, "totalBytes") }
+            fun storage(key: String): Triple<Double, Long, Long>? {
+                val section = body[key] as? JsonObject ?: return null
+                val usage = bounded(section, "usage", 0.0, 100.0) ?: return null
+                val used = bytes(section, "usedBytes") ?: return null
+                val total = bytes(section, "totalBytes") ?: return null
+                return if (total > 0 && used <= total) Triple(usage, used, total) else null
+            }
+            val (memoryUsage, memoryUsed, memoryTotal) = storage("memory") ?: Triple(null, null, null)
+            val (diskUsage, diskUsed, diskTotal) = storage("disk") ?: Triple(null, null, null)
 
             val network = body["network"] as? JsonObject
             val rx = network?.let { bytes(it, "rxBytesPerSec") }

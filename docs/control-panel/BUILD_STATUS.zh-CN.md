@@ -1,5 +1,9 @@
 # 构建与测试记录
 
+2026-11-30：本机从个人 fork 快进至 `623125dce` 后，修复智能家居时钟的 Compose 编译错误、电脑状态表盘失效容量字段和网络速率小数；智能家居新鲜度用例按 45 秒边界修正。修复前全量 366 项、3 项失败；修复后 `testDebugUnitTest` 为 54 套件、367 项、0 失败/错误/跳过。`assembleDebug` 成功；最终 APK SHA-256 为 `E822BA5741DA8F04D1529BD47277D8A5B30CF873B41DDC262072CC76A738CBD1`。只读 Android 34 模拟器已核对机内 APK 散列、冷启动和设备列表；未配对、未操作实体手机。原始结果在本机 `E:/KDEConnectTestData/continuation-20261130`。
+
+同日 `lintDebug --offline` 生成最新报告：538 Error、20 Fatal、211 Warning、1 Hint；错误级包括 535 MissingTranslation、20 ExtraTranslation、2 ThreadConstraint（原命令列表及插件设置）、1 MissingLeanbackLauncher。在线尝试等待 Maven 版本查询后转为离线；报告未被屏蔽或篡改。没有改动其他插件或全局翻译，不能视为 Lint 通过或完整双端验收。现有 alpha.5 公开 APK 未更新。
+
 2026-11-16 天气日期边界只读复核：针对未来夏令时变化是否应逐日切换偏移，重新核对 [Open-Meteo 接口说明](https://open-meteo.com/en/docs)：其本次响应中的 `utc_offset_seconds` 在整份响应中固定，日边界也采用该固定偏移，包括跨夏令时变化；Unix 时间按该偏移还原接口日期。因此当前预报日期校验不应仅因真实时区稍后切换夏令时就改用设备时区或逐日偏移。本次未联网查询真实天气、未修改运行代码；已运行的固定偏移模拟测试不能代替真实跨夏令时集成验收。
 
 2026-11-16 三种定位权限组合纳入完整回归：`testDebugUnitTest` 成功，51 套件、343 项、0 失败/错误/跳过，原始 XML 保存于 `D:/KDEBuild/controlpanel-e2e-current/reports/android-permission-three-full-29c0c1790f144bc08b7327fae2948e96`。此次只改测试并运行单元测试，未重新构建 APK 或运行 Lint；此前 13702 候选运行代码不因这次测试调整而变化。真实 GPS、双端和完整验收仍未完成。

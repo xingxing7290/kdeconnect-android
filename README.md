@@ -2,15 +2,23 @@
 
 ## KDE 控制台开发分支
 
-### 当前开发源码的使用入口
+### 下载与配对
 
-Android alpha.3 和 Windows alpha.4 公开发布包来自较早提交，不包含后续新增功能或本轮修复；以下说明针对当前开发源码，不能假定旧下载包已更新。实际进度见[构建记录](docs/control-panel/BUILD_STATUS.zh-CN.md)。
+- [Android alpha.5：签名 APK](https://github.com/xingxing7290/kdeconnect-android/releases/tag/controlpanel-release-v0.1.0-alpha.5)，支持 Android 6.0 及以上，独立包名，可与官方版共存。
+- [Windows alpha.6：x64 安装器](https://github.com/xingxing7290/kdeconnect-kde/releases/tag/controlpanel-release-v0.1.0-alpha.6)。两端均为个人 fork 的公开预览版，不是 KDE 官方发行。
+- 安装后，在 Windows 左侧「开启连接」与 Android 设备列表中选择对方，确认配对；然后在电脑的「桌面控制」编辑按钮，从手机的已配对设备页面打开「控制面板」。配对不在官方版与个人版之间共享。
+
+### 当前开发分支
+
+当前 `master` 还包含 [Home Assistant 智能家居](https://github.com/xingxing7290/kdeconnect-kde/blob/master/docs/control-panel/HOME-ASSISTANT.zh-CN.md)和[电脑状态表盘](https://github.com/xingxing7290/kdeconnect-kde/blob/master/docs/control-panel/SYSTEM-INFO.zh-CN.md)。上述公开 APK 和安装器早于这两项功能。开发与构建见[接续指南](docs/control-panel/DEVELOPER-HANDOFF.zh-CN.md)，验收范围见[构建记录](docs/control-panel/BUILD_STATUS.zh-CN.md)。
 
 - 控制面板显示桌面配置并发送按钮操作；需要先在两端配对并启用相应插件。设备断线时可显示缓存，但不会排队执行离线点击。
 - 控制面板内可选跟随系统、明亮或黑暗模式，该选择只保存在手机本地；全局设置中的主题选择则影响应用其他界面，两者不是同一个设置。
 - 信息表盘的备注、预报和工作进度由桌面配置；工作进度需要桌面端提供约定 JSON 数据源，详见[信息表盘](docs/control-panel/INFO.zh-CN.md)。天气优先显示新鲜的桌面数据，手机可用指定城市或定位作为本地兜底；自动定位可能请求位置权限，并使用 Open-Meteo 服务。
 
-2026-11-16 本地工作区自动回归为 51 套件、343 项通过（测试 JVM 临时使用 2 GB 堆；此前一次曾因堆耗尽失败）；最近一次 Lint 有 511 项错误级问题，早于最新测试代码调整。本地工作区含尚未提交或推送的修改，GitHub 克隆不一定包含这些结果对应的代码；当前代码尚未完成实际双端、真实无障碍及完整设备验收，不应视为最终稳定版。
+### 历史里程碑（不作为当前版本的测试结果）
+
+2026-11-16 本地工作区自动回归为 51 套件、343 项通过（测试 JVM 临时使用 2 GB 堆；此前一次曾因堆耗尽失败）；当时的 Lint 有 511 项错误级问题。该历史记录不代表当前 `master` 或公开发行包的验收结果。
 
 换机开发请先看[接续指南](docs/control-panel/DEVELOPER-HANDOFF.zh-CN.md)。Android 签名 Release alpha.3 与 Windows Release alpha.4 已公开；以下较早的“仅本地/待推送”描述是历史快照，不覆盖接续指南中的当前状态。
 

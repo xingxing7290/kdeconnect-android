@@ -61,11 +61,23 @@ class PanelSystemInfoTest {
         val parsed = checkNotNull(PanelSystemInfo.parse(bad))
         assertNull(parsed.cpuUsage)
         assertNull(parsed.memoryUsage) // used > total now
+        assertNull(parsed.memoryUsed)
+        assertNull(parsed.memoryTotal)
         assertNull(parsed.uptimeSeconds)
         assertNull(parsed.processCount)
         // Valid sections survive.
         assertNotNull(parsed.diskUsage)
         assertNotNull(parsed.rxBytesPerSec)
+    }
+
+    @Test fun zeroCapacityDiskDoesNotDiscardMemoryOrCpu() {
+        val badDisk = raw().replace("\"totalBytes\": 536870912000", "\"totalBytes\": 0")
+        val parsed = checkNotNull(PanelSystemInfo.parse(badDisk))
+        assertNull(parsed.diskUsage)
+        assertNull(parsed.diskUsed)
+        assertNull(parsed.diskTotal)
+        assertNotNull(parsed.memoryUsage)
+        assertNotNull(parsed.cpuUsage)
     }
 
     @Test fun invalidEnvelopeIsRejected() {

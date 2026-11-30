@@ -140,9 +140,9 @@ class PanelHomeAssistantTest {
     }
 
     @Test fun freshnessIsBoundToReadyStatusAndFetchedAt() {
-        val ready = checkNotNull(PanelHassState.parse(snapshot(fetchedAt = now - 60)))
+        val ready = checkNotNull(PanelHassState.parse(snapshot(fetchedAt = now - 45)))
         assertTrue(ready.fresh(now, 45_000))
-        val old = checkNotNull(PanelHassState.parse(snapshot(fetchedAt = now - 120)))
+        val old = checkNotNull(PanelHassState.parse(snapshot(fetchedAt = now - 46)))
         assertFalse(old.fresh(now, 45_000))
         val future = checkNotNull(PanelHassState.parse(snapshot(fetchedAt = now + 30)))
         assertTrue(future.fresh(now, 45_000)) // bounded clock skew is tolerated

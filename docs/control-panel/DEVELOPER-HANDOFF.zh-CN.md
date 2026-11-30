@@ -14,12 +14,11 @@
 
 ## 当前基线
 
-- 日常开发克隆本仓库最新 master；本次只补文档，不改应用运行逻辑。
-- 已公开签名版本：[controlpanel-release-v0.1.0-alpha.3](https://github.com/xingxing7290/kdeconnect-android/releases/tag/controlpanel-release-v0.1.0-alpha.3)，
-  源码提交 b7c569ad500d601b636c7ccac03bcdad2ad97c43。
-- 配套 Windows：[controlpanel-release-v0.1.0-alpha.4](https://github.com/xingxing7290/kdeconnect-kde/releases/tag/controlpanel-release-v0.1.0-alpha.4)。
-- Android 最新功能证据：[阶段二十三](MILESTONE-23-PANEL-CONTRAST.zh-CN.md)。45 套件/304 项单元测试通过；
-  Lint 仍有 493 错误，不因 Gradle 退出 0 就算通过。Release 在专用模拟器安装、启动通过，未安装实体手机。
+- 日常开发克隆本仓库最新 `master`。智能家居和电脑状态表盘已在源码中，公开预览安装包还不包含这两项功能。
+- 已公开签名版本：[controlpanel-release-v0.1.0-alpha.5](https://github.com/xingxing7290/kdeconnect-android/releases/tag/controlpanel-release-v0.1.0-alpha.5)，
+  源码提交 `e638e006d328936ddbef4e519b1f8a204eb6948f`。
+- 配套 Windows：[controlpanel-release-v0.1.0-alpha.6](https://github.com/xingxing7290/kdeconnect-kde/releases/tag/controlpanel-release-v0.1.0-alpha.6)。
+- 当前和历史测试见[构建记录](BUILD_STATUS.zh-CN.md)。Lint 必须核对报告，不能仅看 Gradle 退出码；模拟器启动不等于配对、双端控制或实体设备验收。
 - 当前 Release 的包名为 org.kde.kdeconnect_tp.controlpanel；调试包为 org.kde.kdeconnect_tp.debug。
   它们与官方版、彼此之间的配对数据不共享，换包后需重新配对。
 

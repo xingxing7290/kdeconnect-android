@@ -183,6 +183,7 @@ private fun panelHassSummary(entity: PanelHassEntity): String {
     }
 }
 
+@Composable
 private fun panelHassClock(now: Calendar): String {
     return SimpleDateFormat("HH:mm", panelDisplayLocale()).format(Date(now.timeInMillis))
 }

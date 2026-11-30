@@ -5,9 +5,12 @@ package org.kde.kdeconnect.plugins.controlpanel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -21,6 +24,8 @@ import androidx.compose.ui.unit.sp
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import org.kde.kdeconnect_tp.R
 
 /**
@@ -94,16 +99,44 @@ internal fun PanelHomeAssistantDial(
             return@Column
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .verticalScroll(rememberScrollState()),
+        val rows = remember(entities) {
+            panelHassGroups(entities).flatMap { (group, items) ->
+                items.mapIndexed { index, entity -> HassDialRow(entity, group, index == 0) }
+            }
+        }
+        val identity = remember(rows) { rows.map { it.entity.id to it.group } }
+        val list = rememberLazyListState()
+        LaunchedEffect(identity) {
+            // Let updates to sensor readings keep the current page. Only a change in the
+            // order or identity of the rows should reset the rotation.
+            list.scrollToItem(0)
+            while (isActive) {
+                delay(HASS_DIAL_PAGE_MS)
+                val viewport = list.layoutInfo
+                if (viewport.visibleItemsInfo.isEmpty()) continue
+                if (!list.canScrollForward) {
+                    if (list.canScrollBackward) list.scrollToItem(0)
+                    continue
+                }
+                val lastComplete = viewport.visibleItemsInfo.lastOrNull {
+                    it.offset >= viewport.viewportStartOffset && it.offset + it.size <= viewport.viewportEndOffset
+                }
+                // A partially shown row belongs on the next page. The fallback still
+                // makes progress if the window is too short for even one whole row.
+                val next = (lastComplete?.index ?: list.firstVisibleItemIndex) + 1
+                list.scrollToItem(next.coerceAtMost(rows.lastIndex))
+            }
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            state = list,
+            userScrollEnabled = false,
         ) {
-            panelHassGroups(entities).forEach { (group, items) ->
-                if (group.isNotEmpty()) {
+            items(rows, key = { it.entity.id }) { row ->
+                val entity = row.entity
+                if (row.firstInGroup && row.group.isNotEmpty()) {
                     PanelDialText(
-                        text = group,
+                        text = row.group,
                         color = quiet,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Medium,
@@ -112,15 +145,13 @@ internal fun PanelHomeAssistantDial(
                         modifier = Modifier.padding(top = 2.dp, bottom = 1.dp),
                     )
                 }
-                items.forEachIndexed { index, entity ->
-                    if (index > 0) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(ink.copy(alpha = 0.10f)),
-                        )
-                    }
+                if (!row.firstInGroup) {
+                    Box(
+                        Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.10f)),
+                    )
+                }
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val summaryWidth = maxWidth * 0.55f
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -142,7 +173,9 @@ internal fun PanelHomeAssistantDial(
                             color = if (entity.isOn) ink else quiet,
                             fontSize = 12.sp,
                             fontWeight = if (entity.isOn) FontWeight.SemiBold else FontWeight.Normal,
-                            maxLines = 1,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = summaryWidth),
                         )
                     }
                 }
@@ -150,6 +183,10 @@ internal fun PanelHomeAssistantDial(
         }
     }
 }
+
+private data class HassDialRow(val entity: PanelHassEntity, val group: String, val firstInGroup: Boolean)
+
+private const val HASS_DIAL_PAGE_MS = 8_000L
 
 /** Stable group order: first appearance wins, so the desktop sort order is preserved. */
 private fun panelHassGroups(entities: List<PanelHassEntity>): List<Pair<String, List<PanelHassEntity>>> {

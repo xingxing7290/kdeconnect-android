@@ -21,6 +21,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -53,6 +54,7 @@ class PanelDialAccessibilityUiTest {
     private var controller: ActivityController<ComponentActivity>? = null
     private val selectedDial = mutableStateOf("digital")
     private val currentWeather = mutableStateOf<PanelWeatherSnapshot?>(null)
+    private val homeAssistant = mutableStateOf<PanelHassState?>(null)
     private val connection = mutableStateOf(PanelConnection.READY)
     private val city = "很长的中文天气测试城市".repeat(20).take(120)
     private val resolvedCity = "很长的中文地理解析城市和地区名称".repeat(20).take(260)
@@ -76,7 +78,7 @@ class PanelDialAccessibilityUiTest {
                 val density = LocalDensity.current
                 SideEffect { observedFontScale = density.fontScale }
                 PanelDialScreen(PanelIdle(true, 5000, selectedDial.value, city, message), connection.value, { wakes++ },
-                    currentWeather.value, sysInfo = sysInfo)
+                    currentWeather.value, hass = homeAssistant.value, sysInfo = sysInfo)
             }
         }
         compose.waitForIdle()
@@ -224,6 +226,75 @@ class PanelDialAccessibilityUiTest {
         val cpu = compose.onNodeWithText("71.3%", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val memory = compose.onNodeWithText("48.2%", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertTrue("The taller layout preserves vertical reading order", memory.top > cpu.bottom)
+    }
+
+    @Test
+    @Config(qualifiers = "en-w560dp-h280dp-land")
+    fun smartHomeDialShowsEveryEntityWithoutTouchAndDoesNotResetOnReadings() {
+        val entities = (1..12).map { item ->
+            PanelHassEntity("sensor.test_$item", PanelHassEntity.TYPE_SENSOR, "Sensor $item",
+                "Status $item", group = if (item <= 6) "Hall" else "Office")
+        }
+        val snapshot = PanelHassState(PanelHassState.STATUS_READY, "", System.currentTimeMillis() / 1000, entities)
+        homeAssistant.value = snapshot
+        open("hass", 2f)
+        fun shown(): Set<String> = entities.filter { entity ->
+            val row = compose.onNodeWithTag("panel-dial-hass-${entity.id}", useUnmergedTree = true)
+            if (!row.isDisplayed()) {
+                false
+            } else {
+                val label = compose.onNodeWithText(entity.name, useUnmergedTree = true).fetchSemanticsNode()
+                val layouts = mutableListOf<TextLayoutResult>()
+                label.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+                val layout = layouts.single()
+                label.boundsInRoot.height >= layout.getLineBottom(layout.lineCount - 1) - 1f
+            }
+        }.mapTo(linkedSetOf()) { it.id }
+        val firstPage = shown()
+        assertTrue("The compact fixture must require paging", firstPage.isNotEmpty() && firstPage.size < entities.size)
+        compose.mainClock.autoAdvance = false
+        try {
+            val seen = firstPage.toMutableSet()
+            var wrapped = false
+            var updatedOnLaterPage = false
+            for (step in 1..8) {
+                compose.mainClock.advanceTimeBy(8_100)
+                compose.waitForIdle()
+                val visible = shown()
+                seen += visible
+                if (!updatedOnLaterPage && visible.isNotEmpty() && visible != firstPage) {
+                    compose.runOnIdle {
+                        homeAssistant.value = snapshot.copy(entities = entities.map { it.copy(state = "Updated") })
+                    }
+                    compose.mainClock.advanceTimeByFrame()
+                    compose.waitForIdle()
+                    assertEquals("Live readings must not restart the current page", visible, shown())
+                    updatedOnLaterPage = true
+                }
+                if (seen.size == entities.size && visible == firstPage) {
+                    wrapped = true
+                    break
+                }
+            }
+            assertEquals("All grouped entities must be readable without touching the dial", entities.map { it.id }.toSet(), seen)
+            assertTrue("The final page must return to the first", wrapped)
+            assertTrue("Fresh readings were applied away from the first page", updatedOnLaterPage)
+            assertTrue("A display-only list must not advertise manual scrolling",
+                compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy), useUnmergedTree = true)
+                    .fetchSemanticsNodes().isEmpty())
+            val before = wakes
+            compose.onNodeWithTag("panel-dial-hass", useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.OnClick) { assertTrue(it()) }
+            assertEquals(before + 1, wakes)
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+        compose.runOnIdle { connection.value = PanelConnection.DISCONNECTED }
+        compose.waitForIdle()
+        compose.onNodeWithTag("panel-dial-hass-notice", useUnmergedTree = true)
+            .assertTextEquals(requireNotNull(controller).get().getString(R.string.control_panel_dial_hass_offline))
+            .assertIsDisplayed()
+        assertTrue("Offline pages must not show stale readings", shown().isEmpty())
     }
 
     @Test

@@ -1,5 +1,7 @@
 # 构建与测试记录
 
+2026-11-30 智能家居表盘翻页见[只读自动翻页记录](HASS-DIAL-PAGING.zh-CN.md)：旧实现短横屏、双倍字体只看到前 3 个示例实体，新版的 12 个分组实体均能自动显示并回到开头。Android 373 项单测全部通过；独立模拟器与 Windows 回环模拟服务验证了自动翻页、仅唤醒和离线隐藏读数，未改共享 LAN 或公开包。
+
 2026-11-30 电脑状态表盘大字体回归见[短屏布局记录](SYSTEM-DIAL-LAYOUT.zh-CN.md)：旧布局在 560 × 280 dp、双倍字体下隐藏进程数，修复后 SDK 28/37 六项读数都完整可见。完整 Android 构建和 371 项单测通过；真实模拟器与 Windows 定向联调收到六项实际读数，首次触摸只唤醒。没有修改 Android LAN 或更新公开包。
 
 2026-11-30 智能家居双端模拟联调见[阶段二十五](https://github.com/xingxing7290/kdeconnect-kde/blob/master/docs/control-panel/MILESTONE-25-HASS-E2E.zh-CN.md)：同一 Debug APK 在只读 Android 34 模拟器中与 Windows 干净构建完成 TLS 配对。实际点击验证服务确认前不报成功，确认后更新开关，拒绝时显示错误并保留状态，桌面断开后禁用；读数只读，配置缓存未包含模拟服务连接信息。本次只补 Android 验证文档，未改 APK、未重跑此前单元测试和 Lint，也未更新公开包。

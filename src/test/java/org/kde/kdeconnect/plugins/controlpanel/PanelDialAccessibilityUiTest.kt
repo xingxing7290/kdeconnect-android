@@ -60,7 +60,7 @@ class PanelDialAccessibilityUiTest {
     private var wakes = 0
     private var observedFontScale = 0f
 
-    private fun open(dial: String, scale: Float) {
+    private fun open(dial: String, scale: Float, sysInfo: PanelSystemInfo? = null) {
         RuntimeEnvironment.setFontScale(scale)
         selectedDial.value = dial
         val seconds = System.currentTimeMillis() / 1000
@@ -75,7 +75,8 @@ class PanelDialAccessibilityUiTest {
             MaterialTheme {
                 val density = LocalDensity.current
                 SideEffect { observedFontScale = density.fontScale }
-                PanelDialScreen(PanelIdle(true, 5000, selectedDial.value, city, message), connection.value, { wakes++ }, currentWeather.value)
+                PanelDialScreen(PanelIdle(true, 5000, selectedDial.value, city, message), connection.value, { wakes++ },
+                    currentWeather.value, sysInfo = sysInfo)
             }
         }
         compose.waitForIdle()
@@ -180,6 +181,82 @@ class PanelDialAccessibilityUiTest {
     @Test fun weatherAtDoubleScaleKeepsAllTextReadable() { open("weather", 2f); assertReadable("weather", 2f) }
     @Test fun informationAtDoubleScaleKeepsAllTextReadable() { open("info", 2f); assertReadable("info", 2f) }
     @Test fun carAtDoubleScaleKeepsAllTextReadable() { open("car", 2f); assertReadable("car", 2f) }
+
+    private fun systemSnapshot() =
+        PanelSystemInfo(
+            status = PanelSystemInfo.STATUS_READY, error = "", fetchedAt = System.currentTimeMillis() / 1000,
+            cores = 12, cpuUsage = 71.3, memoryUsage = 48.2, memoryUsed = 4, memoryTotal = 8,
+            diskUsage = 62.4, diskUsed = 620, diskTotal = 1000,
+            rxBytesPerSec = 103_913_882, txBytesPerSec = 107_164_467, uptimeSeconds = 284_700, processCount = 237,
+        )
+
+    private fun assertSystemReadingsVisible() {
+        val root = compose.onNodeWithTag("panel-dial-sysinfo", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val activity = requireNotNull(controller).get()
+        val details = listOf(
+            R.string.control_panel_dial_sys_cpu to "71.3%",
+            R.string.control_panel_dial_sys_memory to "48.2%",
+            R.string.control_panel_dial_sys_disk to "62.4%",
+            R.string.control_panel_dial_sys_network to "99.1 MB/s / 102.2 MB/s",
+            R.string.control_panel_dial_sys_uptime to "3d 7h 5m",
+            R.string.control_panel_dial_sys_processes to "237",
+        )
+        for (label in details.flatMap { (name, value) -> listOf(activity.getString(name), value) }) {
+            val item = compose.onNodeWithText(label, useUnmergedTree = true).assertIsDisplayed().fetchSemanticsNode()
+            val layouts = mutableListOf<TextLayoutResult>()
+            item.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+            val layout = layouts.single()
+            val bounds = item.boundsInRoot
+            assertTrue("Truncated reading: $label", layout.lineCount > 0 &&
+                layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) == label.length &&
+                (0 until layout.lineCount).all {
+                    !layout.isLineEllipsized(it) && layout.getLineRight(it) - layout.getLineLeft(it) <= bounds.width + 1f
+                })
+            assertTrue("Reading clipped by its viewport: $label", bounds.height >= layout.getLineBottom(layout.lineCount - 1) - 1f)
+            assertTrue("Reading extends outside the dial: $label",
+                bounds.left >= root.left && bounds.top >= root.top && bounds.right <= root.right && bounds.bottom <= root.bottom)
+        }
+    }
+
+    @Test fun roomySystemDialKeepsReadingsInAColumn() {
+        open("sysinfo", 1f, systemSnapshot())
+        assertSystemReadingsVisible()
+        val cpu = compose.onNodeWithText("71.3%", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val memory = compose.onNodeWithText("48.2%", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("The taller layout preserves vertical reading order", memory.top > cpu.bottom)
+    }
+
+    @Test
+    @Config(qualifiers = "en-w560dp-h280dp-land")
+    fun compactSystemDialShowsEveryReadingWithoutScrollingAtDoubleScale() {
+        open("sysinfo", 2f, systemSnapshot())
+        assertSystemReadingsVisible()
+        val screen = compose.onNodeWithTag("panel-dial-sysinfo", useUnmergedTree = true)
+        val activity = requireNotNull(controller).get()
+        assertTrue("A read-only system dial must not advertise inaccessible scrolling",
+            compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange),
+                useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        System.getenv("KDECONNECT_PANEL_SCREENSHOTS")?.let { directory ->
+            val view = activity.findViewById<ViewGroup>(android.R.id.content)
+            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            try {
+                compose.runOnIdle { view.draw(Canvas(bitmap)) }
+                val file = File(directory, "dial-sysinfo-compact-font2-sdk${android.os.Build.VERSION.SDK_INT}.png")
+                check(file.parentFile?.isDirectory == true || file.parentFile?.mkdirs() == true)
+                file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            } finally {
+                bitmap.recycle()
+            }
+        }
+        val before = wakes
+        screen.performSemanticsAction(SemanticsActions.OnClick) { assertTrue(it()) }
+        assertEquals("Activating the read-only dial wakes exactly once", before + 1, wakes)
+        compose.runOnIdle { connection.value = PanelConnection.DISCONNECTED }
+        compose.onNodeWithTag("panel-dial-sys-notice", useUnmergedTree = true)
+            .assertTextEquals(activity.getString(R.string.control_panel_dial_sys_offline)).assertIsDisplayed()
+        compose.onNodeWithText("71.3%", useUnmergedTree = true).assertDoesNotExist()
+    }
+
     @Test fun offlineInformationKeepsReadableColorsAndAnAccessibleWakeAction() {
         open("info", 2f)
         compose.runOnIdle { connection.value = PanelConnection.DISCONNECTED }

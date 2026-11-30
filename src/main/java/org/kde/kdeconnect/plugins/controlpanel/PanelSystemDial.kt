@@ -3,17 +3,19 @@
  */
 package org.kde.kdeconnect.plugins.controlpanel
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -45,7 +47,7 @@ internal fun PanelSystemDial(
     val fresh = sysInfo?.fresh(nowSeconds, SYSINFO_STALE_MS) == true
     val clock = SimpleDateFormat("HH:mm", panelDisplayLocale()).format(Date(now.timeInMillis))
 
-    Column(modifier.padding(10.dp).verticalScroll(rememberScrollState())) {
+    Column(modifier.padding(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             PanelDialText(
                 text = stringResource(R.string.control_panel_dial_sys_title),
@@ -81,30 +83,47 @@ internal fun PanelSystemDial(
         }
 
         val state = checkNotNull(sysInfo)
-        SysRow(stringResource(R.string.control_panel_dial_sys_cpu), state.cpuText, ink, quiet)
-        SysRow(stringResource(R.string.control_panel_dial_sys_memory), state.memoryText, ink, quiet)
-        SysRow(stringResource(R.string.control_panel_dial_sys_disk), state.diskText, ink, quiet)
-        SysRow(stringResource(R.string.control_panel_dial_sys_network),
-            "${PanelSystemInfo.formatRate(state.rxBytesPerSec)} / ${PanelSystemInfo.formatRate(state.txBytesPerSec)}", ink, quiet)
-        SysRow(stringResource(R.string.control_panel_dial_sys_uptime), PanelSystemInfo.formatUptime(state.uptimeSeconds), ink, quiet)
-        SysRow(stringResource(R.string.control_panel_dial_sys_processes), state.processCount?.toString() ?: "--", ink, quiet)
+        val cpu = stringResource(R.string.control_panel_dial_sys_cpu) to state.cpuText
+        val memory = stringResource(R.string.control_panel_dial_sys_memory) to state.memoryText
+        val disk = stringResource(R.string.control_panel_dial_sys_disk) to state.diskText
+        val network = stringResource(R.string.control_panel_dial_sys_network) to
+            "${PanelSystemInfo.formatRate(state.rxBytesPerSec)} / ${PanelSystemInfo.formatRate(state.txBytesPerSec)}"
+        val uptime = stringResource(R.string.control_panel_dial_sys_uptime) to PanelSystemInfo.formatUptime(state.uptimeSeconds)
+        val processes = stringResource(R.string.control_panel_dial_sys_processes) to (state.processCount?.toString() ?: "--")
+        val rowSpacing = 4.dp
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Reserve one extra line for the longer network reading. Scrolling is not an option:
+            // the activity consumes the first gesture to wake the panel.
+            val singleColumnHeight = with(LocalDensity.current) { 15.sp.toDp() } * 7 + rowSpacing * 5
+            val compact = maxHeight < singleColumnHeight
+            Column(verticalArrangement = Arrangement.spacedBy(rowSpacing)) {
+                if (compact) {
+                    for ((first, second) in listOf(cpu to memory, disk to processes)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            SysRow(first, ink, quiet, Modifier.weight(1f), valueWeight = 1f)
+                            SysRow(second, ink, quiet, Modifier.weight(1f), valueWeight = 1f)
+                        }
+                    }
+                    SysRow(network, ink, quiet)
+                    SysRow(uptime, ink, quiet)
+                } else {
+                    for (reading in listOf(cpu, memory, disk, network, uptime, processes)) {
+                        SysRow(reading, ink, quiet)
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun SysRow(label: String, value: String, ink: Color, quiet: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        PanelDialText(text = label, color = quiet, fontSize = 11.sp, modifier = Modifier.weight(1f), maxLines = 1)
-        PanelDialText(
-            text = value,
-            color = ink,
-            fontSize = 12.sp,
-            fontFamily = FontFamily.Monospace,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+private fun SysRow(reading: Pair<String, String>, ink: Color, quiet: Color, modifier: Modifier = Modifier, valueWeight: Float = 2f) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        PanelDialText(text = reading.first, color = quiet, fontSize = 11.sp, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(valueWeight), horizontalAlignment = Alignment.End) {
+            PanelDialText(text = reading.second, color = ink, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+        }
     }
-    Spacer(Modifier.height(4.dp))
 }
 
 @Composable

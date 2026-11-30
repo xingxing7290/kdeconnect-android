@@ -1,5 +1,7 @@
 # 构建与测试记录
 
+2026-11-30 电脑状态表盘大字体回归见[短屏布局记录](SYSTEM-DIAL-LAYOUT.zh-CN.md)：旧布局在 560 × 280 dp、双倍字体下隐藏进程数，修复后 SDK 28/37 六项读数都完整可见。完整 Android 构建和 371 项单测通过；真实模拟器与 Windows 定向联调收到六项实际读数，首次触摸只唤醒。没有修改 Android LAN 或更新公开包。
+
 2026-11-30 智能家居双端模拟联调见[阶段二十五](https://github.com/xingxing7290/kdeconnect-kde/blob/master/docs/control-panel/MILESTONE-25-HASS-E2E.zh-CN.md)：同一 Debug APK 在只读 Android 34 模拟器中与 Windows 干净构建完成 TLS 配对。实际点击验证服务确认前不报成功，确认后更新开关，拒绝时显示错误并保留状态，桌面断开后禁用；读数只读，配置缓存未包含模拟服务连接信息。本次只补 Android 验证文档，未改 APK、未重跑此前单元测试和 Lint，也未更新公开包。
 
 2026-11-30 新版双端联调见[阶段二十四](https://github.com/xingxing7290/kdeconnect-kde/blob/master/docs/control-panel/MILESTONE-24-CURRENT-E2E.zh-CN.md)：使用同一 Debug APK，在 Android 34 只读模拟器与当前 Windows 构建间完成生产 TLS 配对、18 槽位和图标同步、上下切页、触摸执行、离线拦截、原配对重连；电脑状态表盘收到桌面实际采样，首次触摸只唤醒。测试经由 ADB 定向链路，没有验证普通 Wi-Fi 发现、实体设备或全部产品功能。APK 未变更，未重复计算此前 367 项单元测试，也未更新公开包。

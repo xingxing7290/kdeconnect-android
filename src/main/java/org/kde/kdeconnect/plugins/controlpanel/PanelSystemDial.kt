@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,8 +20,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -104,7 +108,7 @@ internal fun PanelSystemDial(
                             SysRow(second, ink, quiet, Modifier.weight(1f), valueWeight = 1f)
                         }
                     }
-                    SysRow(network, ink, quiet)
+                    CompactNetworkRow(network, ink, quiet)
                     SysRow(uptime, ink, quiet)
                 } else {
                     for (reading in listOf(cpu, memory, disk, network, uptime, processes)) {
@@ -123,6 +127,30 @@ private fun SysRow(reading: Pair<String, String>, ink: Color, quiet: Color, modi
         Column(Modifier.weight(valueWeight), horizontalAlignment = Alignment.End) {
             PanelDialText(text = reading.second, color = ink, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
         }
+    }
+}
+
+@Composable
+private fun CompactNetworkRow(reading: Pair<String, String>, ink: Color, quiet: Color) {
+    // Fit the localized label and both rates on one line so uptime remains visible below them.
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        BasicText(
+            text = reading.first,
+            modifier = Modifier.weight(1f),
+            style = TextStyle(color = quiet, fontSize = 11.sp, lineHeight = 13.75.sp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 11.sp, stepSize = 0.5.sp),
+        )
+        BasicText(
+            text = reading.second,
+            modifier = Modifier.weight(3f),
+            style = TextStyle(color = ink, fontSize = 12.sp, lineHeight = 15.sp,
+                fontFamily = FontFamily.Monospace, textAlign = TextAlign.End),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp),
+        )
     }
 }
 

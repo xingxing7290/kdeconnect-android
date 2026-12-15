@@ -192,15 +192,19 @@ class PanelDialAccessibilityUiTest {
             rxBytesPerSec = 103_913_882, txBytesPerSec = 107_164_467, uptimeSeconds = 284_700, processCount = 237,
         )
 
-    private fun assertSystemReadingsVisible() {
+    private fun assertSystemReadingsVisible(
+        networkReading: String = "99.1 MB/s / 102.2 MB/s",
+        uptimeReading: String = "3d 7h 5m",
+        networkOnOneLine: Boolean = false,
+    ) {
         val root = compose.onNodeWithTag("panel-dial-sysinfo", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val activity = requireNotNull(controller).get()
         val details = listOf(
             R.string.control_panel_dial_sys_cpu to "71.3%",
             R.string.control_panel_dial_sys_memory to "48.2%",
             R.string.control_panel_dial_sys_disk to "62.4%",
-            R.string.control_panel_dial_sys_network to "99.1 MB/s / 102.2 MB/s",
-            R.string.control_panel_dial_sys_uptime to "3d 7h 5m",
+            R.string.control_panel_dial_sys_network to networkReading,
+            R.string.control_panel_dial_sys_uptime to uptimeReading,
             R.string.control_panel_dial_sys_processes to "237",
         )
         for (label in details.flatMap { (name, value) -> listOf(activity.getString(name), value) }) {
@@ -209,6 +213,9 @@ class PanelDialAccessibilityUiTest {
             item.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
             val layout = layouts.single()
             val bounds = item.boundsInRoot
+            if (networkOnOneLine && label == networkReading) {
+                assertEquals("The compact network row must not push the uptime out of view", 1, layout.lineCount)
+            }
             assertTrue("Truncated reading: $label", layout.lineCount > 0 &&
                 layout.getLineEnd(layout.lineCount - 1, visibleEnd = true) == label.length &&
                 (0 until layout.lineCount).all {
@@ -218,6 +225,15 @@ class PanelDialAccessibilityUiTest {
             assertTrue("Reading extends outside the dial: $label",
                 bounds.left >= root.left && bounds.top >= root.top && bounds.right <= root.right && bounds.bottom <= root.bottom)
         }
+    }
+
+    @Test
+    @Config(qualifiers = "zh-rCN-w560dp-h280dp-land-440dpi")
+    fun compactChineseSystemDialKeepsLongNetworkAndUptimeVisibleAtDoubleScale() {
+        open("sysinfo", 2f, systemSnapshot().copy(rxBytesPerSec = 1_047_552, txBytesPerSec = 1_047_040,
+            uptimeSeconds = 863_760))
+        assertSystemReadingsVisible(networkReading = "1023.0 KB/s / 1022.5 KB/s", uptimeReading = "9d 23h 56m",
+            networkOnOneLine = true)
     }
 
     @Test fun roomySystemDialKeepsReadingsInAColumn() {
